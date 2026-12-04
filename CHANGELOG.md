@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.4.0](https://github.com/Keralin/chuleta/compare/v0.3.0...v0.4.0) (2026-12-04)
+
+
+### Features
+
+* **alinear:** simulate sales and buys with --sin and --con ([#26](https://github.com/Keralin/chuleta/issues/26)) ([51ee32a](https://github.com/Keralin/chuleta/commit/51ee32abd4d08a45e238af754d72a117a829bd1a))
+* **trading:** show when each listing expires ([#24](https://github.com/Keralin/chuleta/issues/24)) ([1dfee7d](https://github.com/Keralin/chuleta/commit/1dfee7dced669851270c2fe9c39562d2531845e9))
+
+
+### Bug Fixes
+
+* **http:** do not cache empty scrapes ([#22](https://github.com/Keralin/chuleta/issues/22)) ([a5991d7](https://github.com/Keralin/chuleta/commit/a5991d70eccec121f88f067c7d11e8eb592bb8fc))
+* **sniper:** read the auction cycle from system listings only ([#23](https://github.com/Keralin/chuleta/issues/23)) ([adf4e7a](https://github.com/Keralin/chuleta/commit/adf4e7a446c422b24bbc132fe518001f4b487bce))
+* **trend:** read the recent rate in mercado and ignore intraday drift ([#25](https://github.com/Keralin/chuleta/issues/25)) ([379fa21](https://github.com/Keralin/chuleta/commit/379fa21d30a2396e8dab9d93e432995a86602210))
+
 ## [0.3.0](https://github.com/Keralin/chuleta/compare/v0.2.4...v0.3.0) (2026-12-04)
 
 
