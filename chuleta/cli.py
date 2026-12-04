@@ -15,11 +15,12 @@ from . import auth, config
 from .api import ApiError, Client, club_of
 from .matching import POS, normalize
 from .sources.clubs import club_names
+from .sources.form import team_form
 from .sources.last_season import last_season_points
 from .sources.season_points import historical_per_game
 from .sources.news import team_news
 from .sources.press import club_lineup, condition, entry_for, probable_lineups
-from .strategy import cash, clauses, lineup, schedule, scout, sniper, trend, vacancies, values
+from .strategy import cash, clauses, fixtures, lineup, schedule, scout, sniper, trend, vacancies, values
 
 
 def _json(obj):
@@ -290,6 +291,36 @@ def cmd_calendario(a):
     print("incluidos los aplazados. Solo esos 11 puntúan.")
 
 
+def cmd_dificultad(a):
+    """How hard the next gameweeks are for every club, easiest run first."""
+    c = Client(); lid, tid = c.default_ids()
+    clubs = club_names(c)
+    mine = {}
+    for p in c.team(lid, tid).get("players", []):
+        team = str((p["playerMaster"].get("team") or {}).get("id") or "")
+        mine[team] = mine.get(team, 0) + 1
+    rows = [r for r in fixtures.difficulty(team_form()) if not a.mios or r["equipo"] in mine]
+    for r in rows:
+        r["club"] = clubs.get(r["equipo"], f"?{r['equipo']}")
+        r["tuyos"] = mine.get(r["equipo"], 0)
+        for m in r["partidos"]:
+            m["rival_nombre"] = clubs.get(m["rival"], f"?{m['rival']}")
+    if a.json:
+        return _json(rows)
+    weeks = sorted({m["jornada"] for r in rows for m in r["partidos"]})
+    print(f"{'EQUIPO':<20}" + "".join(f"{'J' + str(w):<29}" for w in weeks) + f"{'MEDIA':>6}  TUYOS")
+    for r in rows:
+        by_week = {m["jornada"]: m for m in r["partidos"]}
+        cells = ""
+        for w in weeks:
+            m = by_week.get(w)
+            cell = f"{m['rival_nombre'][:11]} ({'c' if m['casa'] else 'f'}) {m['nivel']}" if m else "-"
+            cells += f"{cell:<29}"
+        print(f"{r['club'][:19]:<20}{cells}{r['media']:>6.2f}  {r['tuyos'] or ''}")
+    print("\n(c) en casa, (f) fuera. MEDIA es el factor que multiplica los puntos esperados en alinear:")
+    print("por encima de 1 el calendario ayuda, por debajo resta.")
+
+
 def cmd_onces(a):
     for p in sorted(club_lineup(a.club), key=lambda p: -(p["prob"] or 0)):
         flag = " LESIONADO" if p["lesionado"] else ("" if p["disponible"] else " NO DISPONIBLE")
@@ -427,6 +458,9 @@ def main(argv=None):
     s = sub.add_parser("calendario", help="cuándo se congela la alineación de cada jornada")
     s.add_argument("--jornadas", type=int, default=5); s.add_argument("--json", action="store_true")
     s.set_defaults(f=cmd_calendario)
+    s = sub.add_parser("dificultad", help="lo difícil que lo tiene cada club en las próximas jornadas")
+    s.add_argument("--mios", action="store_true", help="solo los clubes de tus jugadores"); s.add_argument("--json", action="store_true")
+    s.set_defaults(f=cmd_dificultad)
     s = sub.add_parser("onces", help="once probable de un club (slug futbolfantasy)"); s.add_argument("club"); s.set_defaults(f=cmd_onces)
     s = sub.add_parser("noticias", help="titulares tipados de un club"); s.add_argument("club"); s.add_argument("-n", type=int, default=12); s.set_defaults(f=cmd_noticias)
     s = sub.add_parser("bajas", help="quién hereda los minutos de un lesionado"); s.add_argument("club", nargs="?"); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_bajas)

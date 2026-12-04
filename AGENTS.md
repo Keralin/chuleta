@@ -13,7 +13,7 @@ chuleta/config.py       endpoints, ids and paths. No secrets
 chuleta/matching.py     name matching between the API and the press
 chuleta/sources/        outside data: press lineups, news, club names, past seasons
 chuleta/strategy/       the thinking: scout, values, trend, clauses, lineup,
-                        cash, sniper, schedule, vacancies
+                        cash, sniper, schedule, vacancies, fixtures
 chuleta/cli.py          argparse, the printing, Spanish output
 ```
 
