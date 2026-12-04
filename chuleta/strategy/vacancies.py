@@ -8,7 +8,7 @@ out) buys were exactly this pattern, found by hand.
 """
 
 from ..matching import POS, normalize
-from ..sources.press import condition, entry_for, probable_lineups
+from ..sources.press import condition, entry_for, injury_for, probable_lineups
 from ..sources.last_season import last_season_points
 from ..sources.clubs import club_names
 
@@ -17,6 +17,12 @@ OUT = ("injured", "doubtful", "suspended", "out_of_league")
 
 def _press(pm, idx, club):
     return entry_for(idx, pm.get("nickname", ""), pm.get("name", ""), club) or {}
+
+
+def _fitness(pm, info):
+    """condition() with the press injury tag settled by the club news."""
+    injury = injury_for(info, pm.get("nickname", ""), pm.get("name", ""))
+    return condition(info, pm.get("playerStatus") or "ok", injury)
 
 
 def study(client, league_id, club_filter=None, min_points=10):
@@ -37,7 +43,8 @@ def study(client, league_id, club_filter=None, min_points=10):
             status = p.get("playerStatus") or "ok"
             # only a real absence frees minutes. An unconfirmed press tag used to
             # land fit starters here and invent openings that did not exist
-            if condition(info, status)[0] != "out":
+            fitness, reason = _fitness(p, info)
+            if fitness != "out":
                 continue
             pts = p.get("points") or 0
             hist = p.get("lastSeasonPoints")
@@ -50,7 +57,7 @@ def study(client, league_id, club_filter=None, min_points=10):
                 if q is p or str(q.get("positionId")) != pos or (q.get("playerStatus") or "ok") in OUT:
                     continue
                 qi = _press(q, idx, club)
-                qfit, qreason = condition(qi, q.get("playerStatus") or "ok")
+                qfit, qreason = _fitness(q, qi)
                 if qfit == "out":
                     continue
                 qh = q.get("lastSeasonPoints")
@@ -64,7 +71,7 @@ def study(client, league_id, club_filter=None, min_points=10):
             heirs.sort(key=lambda h: (-(h["prob"] or 0), -h["media"], -h["ptos_25_26"]))
             out.append({
                 "equipo": club, "baja": p.get("nickname"), "pos": POS.get(int(pos), "?"),
-                "estado": status if status in OUT else "no disponible según la prensa",
+                "estado": status if status in OUT else reason,
                 "media": float(p.get("averagePoints") or 0), "ptos": pts, "ptos_25_26": hist,
                 "herederos": heirs[:4],
             })

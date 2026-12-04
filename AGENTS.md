@@ -76,8 +76,13 @@ tag stays on a player long after he is fit: five players of one club carried it
 at once. Pairing it with the odds looks like a fix and is not, because the odds
 do not separate the cases: one player carried the tag at 80% while his club had
 ruled him out, another carried it at 70% and started. `press.condition()`
-returns `out`, `doubt` or `fit` for this, and only the API status or a
-suspension makes an absence.
+returns `out`, `doubt` or `fit` for this. The API status or a suspension makes
+an absence, and so does the club news: `press.injury_for()` reads the newest
+headline naming a tagged player (by date and time, since the team page does not
+list them in order) and either confirms the tag, clears it, or leaves the
+doubt. Every caller goes through `condition()`, so the lineup and the reports
+cannot disagree again: the lineup used to field a tagged player at zero while
+`valores` called him a doubt.
 
 **The club page drops odds that the player page has.** On the same afternoon
 the club page listed two starters with no percentage while their own pages said

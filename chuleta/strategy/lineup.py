@@ -5,8 +5,9 @@ expected = P(plays) x points per game x fixture factor
 P(plays): press odds when available, read from the player's own page when the
 club page leaves them blank; a player who played 60+ minutes last week counts
 as a likely starter even if the press omits him; otherwise a guess from market
-value. Doubtful players are discounted; injured and suspended ones never
-fielded.
+value. Doubtful players are discounted, and so is a press injury tag the club
+news has not settled; injured and suspended ones, and a tag the news confirms,
+are never fielded.
 
 Points per game: this season's average blended with last season's per-game
 figure while the sample is short (full weight at 4 games).
@@ -20,7 +21,7 @@ fixtures and drops stars with hard ones; recent form loses to the long average.
 from ..api import club_of
 from ..matching import normalize
 from ..sources.form import goal_diff_per_game, team_form
-from ..sources.press import entry_for, player_odds, probable_lineups
+from ..sources.press import condition, entry_for, injury_for, player_odds, probable_lineups
 
 FORMATIONS = [(3, 4, 3), (3, 5, 2), (4, 3, 3), (4, 4, 2), (4, 5, 1), (5, 3, 2), (5, 4, 1)]
 LINE = {1: "goalkeeper", 2: "defender", 3: "midfield", 4: "striker"}
@@ -84,12 +85,17 @@ def fixture_factor(pm, form):
     return max(0.4, min(1.8, f))
 
 
-def score_player(player, press, form=None, recent_minutes=None, last_season=None, history=None):
-    """(expected points, P(plays) as %, available, tag)."""
+def score_player(player, press, form=None, recent_minutes=None, last_season=None, history=None,
+                 injury=None):
+    """(expected points, P(plays) as %, available, tag). `injury` is the club
+    news verdict on a press injury tag, from `injury_for()`."""
     pm = player["playerMaster"]
     info = entry_for(press, pm.get("nickname", ""), pm.get("name", ""), club_of(pm)[0])
     status = (pm.get("playerStatus") or "ok").lower()
-    if status in OUT or (info and (info.get("lesionado") or not info.get("disponible", True))):
+    # the API status keeps its own scale here (doubtful plays, discounted), so
+    # condition() only settles what the press says
+    press_fitness, _ = condition(info, "ok", injury)
+    if status in OUT or press_fitness == "out":
         return 0.0, 0, False, "baja"
     prob = info.get("prob") if info else None
     if info is None:
@@ -101,7 +107,7 @@ def score_player(player, press, form=None, recent_minutes=None, last_season=None
     mins = (recent_minutes or {}).get(player.get("playerTeamId"), 0)
     if tag != "prensa" and mins >= 60:
         p, tag = max(p, PLAYED_LAST_PROB), "jugó la última"
-    if status in DOUBTFUL:
+    if status in DOUBTFUL or press_fitness == "doubt":
         p, tag = p * DOUBTFUL_DISCOUNT, "duda"
     exp = p * points_per_game(pm, last_season, history) * fixture_factor(pm, form)
     return exp, round(p * 100), True, tag
@@ -131,7 +137,8 @@ def _pick(entries, n):
     return chosen if len(chosen) == n else None
 
 
-def optimize(team, press=None, form=None, recent_minutes=None, last_season=None, history=None):
+def optimize(team, press=None, form=None, recent_minutes=None, last_season=None, history=None,
+             injury_lookup=None):
     """Best formation and XI. Returns a dict with lines, total and the payload
     for Client.save_lineup, or raises ValueError if no legal XI exists."""
     if press is None:
@@ -146,7 +153,10 @@ def optimize(team, press=None, form=None, recent_minutes=None, last_season=None,
         pos = int(p["playerMaster"].get("positionId") or 0)
         if pos not in lines:
             continue
-        exp, prob, ok, tag = score_player(p, press, form, recent_minutes, last_season, history)
+        pm = p["playerMaster"]
+        info = entry_for(press, pm.get("nickname", ""), pm.get("name", ""), club_of(pm)[0])
+        injury = injury_for(info, pm.get("nickname", ""), pm.get("name", ""), injury_lookup)
+        exp, prob, ok, tag = score_player(p, press, form, recent_minutes, last_season, history, injury)
         lines[pos].append({"id": p.get("playerTeamId"), "nombre": p["playerMaster"].get("nickname"),
                            "score": round(exp, 2), "prob": prob, "disponible": ok, "tag": tag})
     gk = _pick(lines[1], 1)

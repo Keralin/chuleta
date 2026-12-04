@@ -14,7 +14,7 @@ from ..matching import POS
 from ..sources.clubs import club_names
 from ..sources.last_season import last_season_points
 from ..sources.news import bad_news_for
-from ..sources.press import club_slug, club_slugs, condition, entry_for, probable_lineups
+from ..sources.press import club_slug, club_slugs, condition, entry_for, injury_for, probable_lineups
 from . import values
 from .lineup import fill_blank_odds
 
@@ -28,11 +28,12 @@ def _season_usage(client, player_id):
     return len(stats), minutes, detail.get("averagePoints"), detail.get("lastSeasonPoints"), detail
 
 
-def vetoes(status, rate, rate_pct, games, avg, info, news):
+def vetoes(status, rate, rate_pct, games, avg, info, news, injury=None):
     """Hard reasons not to buy. `info` is the press entry for the player, or
-    None when the press does not list him."""
+    None when the press does not list him; `injury` the club news verdict on
+    his press injury tag."""
     prob = info.get("prob") if info else None
-    fitness, reason = condition(info, status)
+    fitness, reason = condition(info, status, injury)
     out = []
     # buying is where the asymmetry bites: skipping a fit player costs an
     # opportunity, paying full price for one who will not play costs money and
@@ -106,7 +107,8 @@ def study(client, league_id, horizon=7, patient=True, my_user_id=None):
         entry, via = _entry_price(el, value)
         _, margin_pct = values.margin(entry, value, rate, horizon, patient) if entry else (0, None)
 
-        vets = vetoes(status, rate, rate_pct, games, avg, info, news)
+        injury = injury_for(info, pm.get("nickname", ""), pm.get("name", ""))
+        vets = vetoes(status, rate, rate_pct, games, avg, info, news, injury)
 
         hist = pm.get("lastSeasonPoints")
         if hist is None:
