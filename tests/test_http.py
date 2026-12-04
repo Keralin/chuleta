@@ -39,3 +39,17 @@ def test_rate_limiting_is_backed_off_and_retried(monkeypatch):
     monkeypatch.setattr(http.urllib.request, "urlopen", limited_then_ok)
     monkeypatch.setattr(http.time, "sleep", lambda s: None)
     assert http.get_text("https://example.invalid/x") == "ok"
+
+
+def test_an_empty_scrape_is_not_cached(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(config, "CACHE", str(tmp_path))
+    assert http.cached("k", 3600, lambda: {}) == {}
+    assert "k" in capsys.readouterr().err
+    assert http.cached("k", 3600, lambda: {"ok": 1}) == {"ok": 1}
+
+
+def test_a_none_answer_is_still_cached(tmp_path, monkeypatch):
+    # a player page with no odds is an answer, not a broken scrape
+    monkeypatch.setattr(config, "CACHE", str(tmp_path))
+    assert http.cached("k", 3600, lambda: None) is None
+    assert http.cached("k", 3600, lambda: {"ok": 1}) is None
