@@ -10,6 +10,7 @@ import shlex
 import sys
 import urllib.error
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 from . import auth, config
 from .api import ApiError, Client, club_of
@@ -35,6 +36,14 @@ def _find_mine(client, league_id, team_id, name):
     if len(hits) != 1:
         raise SystemExit(f"'{name}' casa con {len(hits)} jugadores de tu plantilla; afina el nombre.")
     return hits[0]
+
+
+def _madrid(ts):
+    """An API timestamp as 'dd/mm HH:MM' on the game's clock, or '?'."""
+    try:
+        return datetime.fromisoformat(str(ts)).astimezone(ZoneInfo(sniper.LEAGUE_TZ)).strftime("%d/%m %H:%M")
+    except ValueError:
+        return "?"
 
 
 def _my_listing(client, league_id, player_master_id):
@@ -144,8 +153,8 @@ def cmd_trading(a):
     print("\n== ANUNCIOS ==")
     for pid, e in listings.items():
         value = int(e["playerMaster"]["marketValue"])
-        print(f"  {names.get(pid, pid):<16} pide {e['salePrice']:>11,} valor {value:>11,} | " +
-              (", ".join(f"{o['money']:,} ({o['money'] / value * 100:.0f}%, hasta {str(o.get('expirationDate'))[5:16]})" for o in offers.get(pid, [])) or "sin oferta"))
+        print(f"  {names.get(pid, pid):<16} pide {e['salePrice']:>11,} valor {value:>11,} | caduca {_madrid(e.get('expirationDate'))} | " +
+              (", ".join(f"{o['money']:,} ({o['money'] / value * 100:.0f}%, hasta {_madrid(o.get('expirationDate'))})" for o in offers.get(pid, [])) or "sin oferta"))
 
 
 def cmd_valores(a):
