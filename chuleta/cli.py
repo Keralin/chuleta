@@ -326,7 +326,7 @@ def cmd_calendario(a):
         return _json(rows)
     print(f"{'JORNADA':<9}{'CONGELA':>18}{'ÚLTIMO PARTIDO':>18}{'PARTIDOS':>10}  FALTAN")
     for r in rows:
-        fmt = lambda t: t.astimezone().strftime("%d/%m %H:%M") if t else "?"
+        fmt = _madrid  # the game runs on Madrid time whatever the server clock says
         print(f"J{r['jornada']:<8}{fmt(r['primero']):>18}{fmt(r['ultimo']):>18}{r['partidos']:>10}"
               f"  {r['congela_en']}" + ("  <- en curso" if r["en_curso"] else "")
               + ("" if r["con_horarios"] else "  (horarios sin confirmar)"))

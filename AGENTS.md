@@ -141,3 +141,8 @@ Symptom first, then the fix. Add, never delete.
 - **`mercado` says buy about a player whose value turned days ago**, because the
   trend it prints is a seven day average. See above. Fixed by the three day rate in
   `scout`; `trend.summary` still has the streak and acceleration.
+- **A time prints an hour early on the VPS** (two in summer): the server clock
+  is UTC and `astimezone()` with no argument converts to it. The game runs on
+  Madrid time; print through `cli._madrid()` or `ZoneInfo(sniper.LEAGUE_TZ)`.
+  `calendario` showed a 21:00 kickoff as 20:00 and a lineup change window was
+  lost to it.
