@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/Keralin/chuleta/compare/v0.4.0...v0.4.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **calendario:** print kickoffs on the Madrid clock ([#28](https://github.com/Keralin/chuleta/issues/28)) ([b8e9488](https://github.com/Keralin/chuleta/commit/b8e948853432db9ae156f50bc3189cbdfad475b9))
+
 ## [0.4.0](https://github.com/Keralin/chuleta/compare/v0.3.0...v0.4.0) (2026-12-04)
 
 
