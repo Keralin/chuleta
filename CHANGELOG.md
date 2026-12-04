@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0](https://github.com/Keralin/chuleta/compare/v0.2.4...v0.3.0) (2026-12-04)
+
+
+### Features
+
+* **fixtures:** rate the next three gameweeks per club ([#21](https://github.com/Keralin/chuleta/issues/21)) ([c18e105](https://github.com/Keralin/chuleta/commit/c18e10500303681f152d2ff3645002a34461479e))
+
+
+### Bug Fixes
+
+* **injury:** settle press injury tags with the club news ([#19](https://github.com/Keralin/chuleta/issues/19)) ([a5b60b0](https://github.com/Keralin/chuleta/commit/a5b60b054f5e6ab0d0f0a45d7d8c891983ea8a13))
+
 ## [0.2.4](https://github.com/Keralin/chuleta/compare/v0.2.3...v0.2.4) (2026-11-27)
 
 
