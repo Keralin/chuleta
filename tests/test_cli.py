@@ -9,3 +9,9 @@ def test_api_times_print_on_the_madrid_clock_in_winter_and_summer():
 
 def test_a_missing_time_prints_a_question_mark():
     assert _madrid(None) == "?"
+
+
+def test_calendar_kickoffs_print_on_the_madrid_clock():
+    # calendario hands over datetimes; the VPS runs on UTC and printed 21:00 as 20:00
+    from datetime import datetime
+    assert _madrid(datetime.fromisoformat("2026-12-04T20:00:00+00:00")) == "04/12 21:00"
