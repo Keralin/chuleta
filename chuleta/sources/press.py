@@ -6,6 +6,7 @@ import sys
 
 from .. import config, http
 from ..matching import match_name, normalize
+from .news import injury_news
 
 CACHE_TTL = 30 * 60
 
@@ -81,7 +82,7 @@ def player_odds(pslug):
         return None
 
 
-def condition(entry, api_status=None):
+def condition(entry, api_status=None, injury=None):
     """('out' | 'doubt' | 'fit', reason) from the press entry and the API status.
 
     The press keeps its injury tag on a player long after he is fit, and its
@@ -89,8 +90,9 @@ def condition(entry, api_status=None):
     80% while his club had him training apart and ruled him out, and Bellerín
     carried it at 70% on a day the press expected him to start. Both clubs even
     announced it in nearly the same words. So the tag is a doubt to resolve by
-    reading the club news, never a status on its own. Only the API status or a
-    suspension makes it an absence.
+    reading the club news, never a status on its own. `injury` is that reading,
+    from `injury_for()`: a headline that rules him out makes the tag an absence,
+    one that clears him drops it, and without either it stays a doubt.
     """
     prob = (entry or {}).get("prob")
     odds = f"{prob}% de ser titular" if prob is not None else "sin probabilidad"
@@ -99,8 +101,25 @@ def condition(entry, api_status=None):
     if entry and not entry.get("disponible", True):
         return "out", "sancionado o no disponible según la prensa"
     if entry and entry.get("lesionado"):
-        return "doubt", f"la prensa lo marca lesionado ({odds}), sin confirmar"
+        verdict, item = injury or (None, None)
+        if verdict == "out":
+            return "out", f"lesionado (noticia {item.get('fecha')}): {item.get('titular')}"
+        if verdict != "fit":
+            return "doubt", f"la prensa lo marca lesionado ({odds}), sin confirmar"
     return "fit", ""
+
+
+def injury_for(entry, nickname, full_name, lookup=None):
+    """The club news verdict on a press injury tag, or None when there is no tag
+    to resolve or the news cannot be read. Only tagged players are looked up, so
+    a report costs one cached team page per club with a tagged player."""
+    if not (entry and entry.get("lesionado") and entry.get("equipo")):
+        return None
+    try:
+        return (lookup or injury_news)(nickname, full_name, entry["equipo"])
+    except Exception as e:
+        print(f"[aviso] noticias {entry['equipo']}: {e}", file=sys.stderr)
+        return None
 
 
 def entry_for(press, nickname, full_name, club):

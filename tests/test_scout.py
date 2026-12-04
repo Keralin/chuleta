@@ -148,3 +148,14 @@ def test_my_own_listings_are_not_offered_back_to_me(monkeypatch):
     rows = scout.study(FakeClient([mine, theirs]), "league", my_user_id=42)
 
     assert [r["nombre"] for r in rows] == ["Otro"]
+
+
+def test_a_tag_the_club_news_confirms_names_the_headline():
+    report = {"fecha": "2026-12-03", "titular": "Parte médico oficial de Lamine Yamal, que no volverá hasta después de Navidad"}
+    v = scout.vetoes("ok", 120_000, 1.0, 7, 5.3, press(lesionado=True), [], ("out", report))
+    assert any("Navidad" in x for x in v)
+
+
+def test_a_tag_the_club_news_clears_is_no_veto():
+    report = {"fecha": "2026-12-03", "titular": "Flick descarta que Lamine esté lesionado"}
+    assert scout.vetoes("ok", 120_000, 1.0, 7, 5.3, press(lesionado=True), [], ("fit", report)) == []
