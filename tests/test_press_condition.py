@@ -1,4 +1,4 @@
-from chuleta.sources.press import condition, odds_from_player_page
+from chuleta.sources.press import condition, injury_for, odds_from_player_page
 
 
 def entry(prob=80, lesionado=False, disponible=True):
@@ -44,6 +44,43 @@ def test_no_press_entry_is_not_a_doubt():
 
 def test_the_api_wins_over_a_press_tag_so_the_reason_is_not_doubled():
     assert condition(entry(lesionado=True), "injured") == ("out", "estado injured")
+
+
+REPORT = {"fecha": "2026-12-03", "titular": "Parte médico oficial de Lamine Yamal, que no volverá hasta después de Navidad"}
+
+
+def test_club_news_confirming_the_tag_makes_it_an_absence():
+    fitness, reason = condition(entry(prob=90, lesionado=True), "ok", ("out", REPORT))
+    assert fitness == "out"
+    assert "Navidad" in reason and "2026-12-03" in reason
+
+
+def test_club_news_clearing_the_tag_makes_him_fit():
+    assert condition(entry(prob=90, lesionado=True), "ok", ("fit", REPORT)) == ("fit", "")
+
+
+def test_no_decisive_news_leaves_the_doubt():
+    assert condition(entry(prob=90, lesionado=True), "ok", (None, None))[0] == "doubt"
+
+
+def test_news_alone_never_overrides_an_untagged_player():
+    # the verdict only resolves a press tag: a name in a headline is not enough
+    # to drop a player the press has as fit
+    assert condition(entry(), "ok", ("out", REPORT)) == ("fit", "")
+
+
+def test_injury_for_only_looks_up_tagged_players():
+    asked = []
+    lookup = lambda nick, name, slug: asked.append(slug) or ("out", REPORT)
+    assert injury_for(entry(), "x", "x", lookup) is None
+    assert injury_for(entry(lesionado=True), "x", "x", lookup) == ("out", REPORT)
+    assert asked == ["y"]
+
+
+def test_injury_for_survives_a_failed_lookup():
+    def broken(*_):
+        raise OSError("futbolfantasy down")
+    assert injury_for(entry(lesionado=True), "x", "x", broken) is None
 
 
 PLAYER_PAGE = '''<div class="rs-cuadros-phone" style="text-wrap: nowrap !important;"><strong>Titular J10</strong></div>

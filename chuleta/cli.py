@@ -18,7 +18,7 @@ from .sources.clubs import club_names
 from .sources.last_season import last_season_points
 from .sources.season_points import historical_per_game
 from .sources.news import team_news
-from .sources.press import club_lineup, condition, entry_for, probable_lineups
+from .sources.press import club_lineup, condition, entry_for, injury_for, probable_lineups
 from .strategy import cash, clauses, lineup, schedule, scout, sniper, trend, vacancies, values
 
 
@@ -160,7 +160,8 @@ def cmd_valores(a):
         info = entry_for(press, pm.get("nickname", ""), pm.get("name", ""), club_of(pm)[0])
         rows.append({"nombre": pm.get("nickname"), "pos": POS.get(int(pm.get("positionId") or 0), "?"),
                      "estado": pm.get("playerStatus"), "prob": (info or {}).get("prob"),
-                     "aviso": _squad_warning(pm.get("playerStatus"), info), **s})
+                     "aviso": _squad_warning(pm.get("playerStatus"), info,
+                                             injury_for(info, pm.get("nickname", ""), pm.get("name", ""))), **s})
     rows.sort(key=lambda r: -r["hoy"])
     if a.json:
         return _json(rows)
@@ -175,11 +176,12 @@ def cmd_valores(a):
         print("aviso: " + " | ".join(f"{r['nombre']} {r['aviso']}" for r in hurt))
 
 
-def _squad_warning(status, info):
+def _squad_warning(status, info, injury=None):
     """Why a player of ours deserves a look today. Unlike the market side, a
     press tag here stays a doubt to check: selling one of ours on a stale tag
-    costs real money, so nothing promotes a doubt to an absence but the API."""
-    fitness, reason = condition(info, status)
+    costs real money, so only the API or a club headline that rules him out
+    promotes it to an absence, and the headline is printed so it can be read."""
+    fitness, reason = condition(info, status, injury)
     if fitness == "out":
         return reason.replace("estado ", "").upper() if reason.startswith("estado ") else reason
     if fitness == "doubt":
