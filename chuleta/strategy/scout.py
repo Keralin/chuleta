@@ -53,7 +53,7 @@ def vetoes(status, rate, rate_pct, games, avg, info, news, injury=None):
     return out
 
 
-def _entry_price(el, value):
+def entry_price(el, value):
     pt = el.get("playerTeam") or {}
     if el.get("discr") == "marketPlayerLeague" or not pt:
         return max(el.get("salePrice") or 0, value), "SISTEMA"
@@ -106,7 +106,7 @@ def study(client, league_id, horizon=7, patient=True, my_user_id=None):
                 news = []
         status = pm.get("playerStatus")
         rate_pct = rate / value * 100 if value else 0.0
-        entry, via = _entry_price(el, value)
+        entry, via = entry_price(el, value)
         _, margin_pct = values.margin(entry, value, rate, horizon, patient) if entry else (0, None)
 
         injury = injury_for(info, pm.get("nickname", ""), pm.get("name", ""))

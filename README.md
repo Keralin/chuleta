@@ -17,6 +17,7 @@ Solo librería estándar de Python (3.11+). Licencia MIT.
 |---|---|
 | `chuleta mercado` | Todos los jugadores del mercado con el filtro de compra de cuatro patas (tendencia de valor sobre el histórico real de la API, minutos y partidos, probabilidad de titular según la prensa, puntos históricos) y vetos duros: lesionado o sancionado, cayendo fuerte, cayendo sin minutos (traspaso en marcha), descartado por la prensa estando sano, titulares de traspaso o conflicto. `PROY%` es el margen de reventa en el horizonte (`--horizon`, 7 días por defecto) valorando la salida al 107,5% del valor, que es la media de las tiradas que aceptas si esperas a una oferta ≥105%. Con `--forced` la valora al 95%, que es lo que te comes si una fecha límite vende por ti. |
 | `chuleta alinear [--aplicar]` | Mejor XI y formación por **puntos esperados**: P(juega) x puntos por partido x un factor de rival y casa calibrado con tres temporadas completas (ver `research/`). Un jugador que jugó 60+ minutos la última jornada cuenta como titular aunque la prensa aún no lo haya actualizado. |
+| `chuleta alinear --sin X --con Y` | El mismo XI simulado sin jugadores de tu plantilla y con jugadores del mercado de hoy, para ver qué aporta una venta o un fichaje antes de hacerlo, con la caja que deja (ofertas pendientes y precio de entrada aparte de la caja actual). Repetibles; no se puede combinar con `--aplicar`. |
 | `chuleta dificultad [--mios]` | Lo difícil que lo tiene cada club en las tres próximas jornadas, de "muy fácil" a "muy difícil", ordenado del calendario más fácil al más duro y con cuántos jugadores tuyos tiene cada club. Usa el mismo factor de rival y casa que `alinear`, así que el calendario y el XI cuentan la misma historia. |
 | `chuleta bajas [club]` | Titulares lesionados o sancionados por club y los compañeros de su posición que van a heredar sus minutos, con su probabilidad en la prensa y si están en el mercado. |
 | `chuleta valores` | Qué sube y qué baja hoy en tu plantilla: cambio del día, racha de días en la misma dirección y **aceleración**. Un jugador que sube menos cada día está a punto de girarse, y ese es el momento de anunciarlo. |
@@ -132,7 +133,9 @@ and how much cash your rivals really have. Standard library only, Python
   at 107.5% of value — the mean of the rolls you accept if you hold out for an
   offer >=105% — or at 95% with `--forced`, when a deadline sells for you.
 - `chuleta alinear [--aplicar]`: best XI by expected points, P(plays) x points
-  per game x a fixture factor calibrated on three full seasons.
+  per game x a fixture factor calibrated on three full seasons. `--sin X` and
+  `--con Y` (repeatable) simulate the XI without squad players and with players
+  from today's market.
 - `chuleta bajas [club]`: injured or suspended starters and the teammates set
   to inherit their minutes.
 - `chuleta valores`: today's value movement across your squad — daily change,

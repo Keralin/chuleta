@@ -28,14 +28,46 @@ def _json(obj):
     print(json.dumps(obj, ensure_ascii=False, indent=1, default=str))
 
 
-def _find_mine(client, league_id, team_id, name):
-    """Squad entry whose nickname or name contains `name` (accent-insensitive)."""
+def _one(entries, name, where):
+    """The entry whose nickname or name contains `name` (accent-insensitive)."""
     q = normalize(name)
-    hits = [p for p in client.team(league_id, team_id)["players"]
+    hits = [p for p in entries
             if q in normalize(p["playerMaster"].get("nickname", "")) or q in normalize(p["playerMaster"].get("name", ""))]
     if len(hits) != 1:
-        raise SystemExit(f"'{name}' casa con {len(hits)} jugadores de tu plantilla; afina el nombre.")
+        names = ", ".join(p["playerMaster"].get("nickname", "") for p in hits)
+        raise SystemExit(f"'{name}' casa con {len(hits)} jugadores de {where}{': ' + names if names else ''}; afina el nombre.")
     return hits[0]
+
+
+def _find_mine(client, league_id, team_id, name):
+    return _one(client.team(league_id, team_id)["players"], name, "tu plantilla")
+
+
+def _scenario(team, market, sin, con):
+    """A copy of the squad without the `sin` players and with the `con` ones
+    taken from today's market, for `alinear` to answer "and if I sold X and
+    bought Y". Returns (squad, sold, bought)."""
+    sold = [_one(team["players"], n, "tu plantilla") for n in sin]
+    bought = [_one(market, n, "el mercado") for n in con]
+    drop = {id(p) for p in sold}
+    squad = {**team, "players": [p for p in team["players"] if id(p) not in drop]
+             + [{"playerTeamId": f"mercado-{e['playerMaster']['id']}", "playerMaster": e["playerMaster"]} for e in bought]}
+    return squad, sold, bought
+
+
+def _what_if_cash(now, sold, bought, offers_for):
+    """Cash now, after selling (best pending offer, else value) and after
+    buying at the entry price. Offers stay apart from cash now: they expire."""
+    ventas = []
+    for p in sold:
+        best = max((o["money"] for o in offers_for(p)), default=None)
+        ventas.append((p["playerMaster"].get("nickname"), best, "oferta") if best is not None
+                      else (p["playerMaster"].get("nickname"), int(p["playerMaster"].get("marketValue") or 0), "valor"))
+    compras = [(e["playerMaster"].get("nickname"), scout.entry_price(e, int(e["playerMaster"].get("marketValue") or 0))[0])
+               for e in bought]
+    con_ventas = now + sum(v[1] for v in ventas)
+    return {"ahora": now, "ventas": ventas, "con_ventas": con_ventas, "compras": compras,
+            "final": con_ventas - sum(c[1] for c in compras)}
 
 
 def _madrid(ts):
@@ -363,10 +395,16 @@ def cmd_bajas(a):
 
 def cmd_alinear(a):
     c = Client(); lid, tid = c.default_ids(); team = c.team(lid, tid)
+    what_if = a.sin or a.con
+    if what_if and a.aplicar:
+        raise SystemExit("--aplicar guarda tu plantilla real: quita --sin/--con para guardar.")
+    if what_if:
+        team, sold, bought = _scenario(team, c.market(lid) if a.con else [], a.sin, a.con)
+        cash = _what_if_cash(int(team["teamMoney"]), sold, bought, lambda p: c.offers(lid, p["playerTeamId"]))
     best = lineup.optimize(team, recent_minutes=lineup.recent_minutes(c, team),
                             last_season=last_season_points, history=historical_per_game)
     if a.json:
-        return _json(best)
+        return _json({**best, "caja": cash} if what_if else best)
     d, m, f = best["formation"]
     print(f"Mejor formación: {d}-{m}-{f}  (puntos esperados {best['total']})\n")
     for line, key in (("POR", "goalkeeper"), ("DEF", "defender"), ("MED", "midfield"), ("DEL", "striker")):
@@ -374,7 +412,15 @@ def cmd_alinear(a):
             tag = "" if e["tag"] == "prensa" else f" [{e['tag']}]"
             print(f"  {line}  {e['nombre']:<20} juega {e['prob']:>3}%  esperados {e['score']:.1f}{tag}")
     print(f"\nBanquillo: {', '.join(best['bench'])}")
-    if a.aplicar:
+    if what_if:
+        print(f"(simulación: sin {', '.join(a.sin) or 'nadie'}, con {', '.join(a.con) or 'nadie'})\n")
+        print(f"Caja ahora {cash['ahora']:,}")
+        for name, amount, how in cash["ventas"]:
+            print(f"  + {name} {amount:,} ({'su oferta, si la aceptas' if how == 'oferta' else 'sin oferta: a valor'})")
+        for name, amount in cash["compras"]:
+            print(f"  - {name} {amount:,} (pujando solo; con rival pagas tu tope)")
+        print(f"Caja tras la operación {cash['final']:,}" + ("  <- negativa: tiene que volver a >= 0 antes del próximo freeze" if cash["final"] < 0 else ""))
+    elif a.aplicar:
         c.save_lineup(tid, best["goalkeeper"]["id"], [e["id"] for e in best["defender"]],
                       [e["id"] for e in best["midfield"]], [e["id"] for e in best["striker"]])
         print("Alineación guardada.")
@@ -475,7 +521,10 @@ def main(argv=None):
     s = sub.add_parser("onces", help="once probable de un club (slug futbolfantasy)"); s.add_argument("club"); s.set_defaults(f=cmd_onces)
     s = sub.add_parser("noticias", help="titulares tipados de un club"); s.add_argument("club"); s.add_argument("-n", type=int, default=12); s.set_defaults(f=cmd_noticias)
     s = sub.add_parser("bajas", help="quién hereda los minutos de un lesionado"); s.add_argument("club", nargs="?"); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_bajas)
-    s = sub.add_parser("alinear", help="mejor XI por puntos esperados"); s.add_argument("--aplicar", action="store_true"); s.add_argument("--json", action="store_true"); s.set_defaults(f=cmd_alinear)
+    s = sub.add_parser("alinear", help="mejor XI por puntos esperados"); s.add_argument("--aplicar", action="store_true"); s.add_argument("--json", action="store_true")
+    s.add_argument("--sin", action="append", default=[], metavar="JUGADOR", help="simular sin este jugador de tu plantilla (repetible)")
+    s.add_argument("--con", action="append", default=[], metavar="JUGADOR", help="simular con este jugador del mercado (repetible)")
+    s.set_defaults(f=cmd_alinear)
     s = sub.add_parser("listar", help="poner a un jugador en venta"); s.add_argument("jugador"); s.add_argument("precio", type=int); s.set_defaults(f=cmd_listar)
     s = sub.add_parser("retirar", help="quitar un anuncio"); s.add_argument("jugador"); s.set_defaults(f=cmd_retirar)
     s = sub.add_parser("acepta", help="aceptar la oferta pendiente por un jugador (irreversible)"); s.add_argument("jugador"); s.add_argument("--si", action="store_true"); s.set_defaults(f=cmd_acepta)
