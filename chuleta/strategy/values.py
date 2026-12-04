@@ -11,6 +11,8 @@ as they fall.
 
 from datetime import datetime, timedelta
 
+from .trend import lags
+
 DAMPING = 0.7        # rises slow down; do not extrapolate a week of +5%/day linearly
 
 EXIT_ROLL_MIN = 0.90    # the machine never offers less than this share of value
@@ -26,8 +28,21 @@ def _day(entry):
     return datetime.fromisoformat(str(entry["date"])[:10])
 
 
-def curve(client, player_id, window=7, live=None):
+def _rate(pts, window):
+    cutoff = pts[-1][0] - timedelta(days=window)
+    pts = [p for p in pts if p[0] >= cutoff]
+    days = (pts[-1][0] - pts[0][0]).days or 1
+    return (pts[-1][1] - pts[0][1]) / days, len(pts)
+
+
+def curve(client, player_id, window=7, live=None, recent=None, today=None):
     """(value, daily_rate) over the last `window` days, or None without data.
+
+    `recent` also measures the last few days and keeps the lower of the two
+    rates. The weekly average lags a turn: a player who slowed from +1.3M to
+    +0.7M a day still reads +0.9M, and one who turned three days ago still
+    reads as rising. It needs three points, since the history lands a day late
+    and two points are a single day's roll.
 
     `live` is the player's marketValue as the API reports it right now. The
     daily history lands a day late for part of the squad, so reading the value
@@ -40,16 +55,18 @@ def curve(client, player_id, window=7, live=None):
     except Exception:
         return None
     pts = [(_day(h), int(h["marketValue"])) for h in hist]
-    if live is not None and pts and live != pts[-1][1]:
+    if live is not None and pts and live != pts[-1][1] and lags(hist, today):
         pts.append((pts[-1][0] + timedelta(days=1), live))
     if len(pts) < 2:
         return None
-    cutoff = pts[-1][0] - timedelta(days=window)
-    pts = [p for p in pts if p[0] >= cutoff]
-    if len(pts) < 2:
+    rate, n = _rate(pts, window)
+    if n < 2:
         return None
-    days = (pts[-1][0] - pts[0][0]).days or 1
-    return pts[-1][1], (pts[-1][1] - pts[0][1]) / days
+    if recent:
+        short, n = _rate(pts, recent)
+        if n >= 3:
+            rate = min(rate, short)
+    return pts[-1][1], rate
 
 
 def project(value, rate, horizon):
