@@ -2,6 +2,7 @@
 
 import json
 import os
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -42,6 +43,11 @@ def cached(key, ttl, producer):
     except (OSError, ValueError):  # missing, or cut short by a crash: rebuild it
         pass
     value = producer()
+    if isinstance(value, (dict, list)) and not value:
+        # an empty scrape is a broken page more often than an empty answer, and
+        # cached it would hide the next good one for the whole ttl
+        print(f"[aviso] {key}: la fuente ha devuelto vacío, no se guarda en caché", file=sys.stderr)
+        return value
     # write aside and swap, so a command running at the same time never reads half a file
     tmp = f"{path}.{os.getpid()}.tmp"
     with open(tmp, "w", encoding="utf-8") as f:
