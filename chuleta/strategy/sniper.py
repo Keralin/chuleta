@@ -167,8 +167,10 @@ LEAGUE_TZ = "Europe/Madrid"  # the game's clock: a league's cycle keeps its Madr
 
 def cycle_local(client, league_id):
     """(hour, minute) in Madrid time at which this league's auctions resolve,
-    read from the listings' expiration times. None if the market is empty."""
+    read from the expiration times of the system's listings. None if the market is empty."""
     for e in client.market(league_id):
+        if e.get("discr") == "marketPlayerTeam":
+            continue  # a manager's listing expires three days after it went up, at any hour
         try:
             close = datetime.fromisoformat(e["expirationDate"]).astimezone(ZoneInfo(LEAGUE_TZ))
             return close.hour, close.minute

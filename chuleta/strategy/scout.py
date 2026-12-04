@@ -89,7 +89,9 @@ def study(client, league_id, horizon=7, patient=True, my_user_id=None):
         seller = ((el.get("playerTeam") or {}).get("manager") or {}).get("id")
         if my_user_id is not None and str(seller) == str(my_user_id):
             continue  # our own listing is not something to buy
-        c = values.curve(client, pm["id"], live=int(pm.get("marketValue") or 0) or None)
+        # the slower of the week and the last three days, so a rise that is
+        # fading does not read as a buy nor hide the falling-value veto
+        c = values.curve(client, pm["id"], live=int(pm.get("marketValue") or 0) or None, recent=3)
         value, rate = c if c else (int(pm.get("marketValue") or 0), 0.0)
         games, minutes, avg, last_detail, detail = _season_usage(client, pm["id"])
         club = club_of(detail if detail.get("team") else pm, clubs)[0]

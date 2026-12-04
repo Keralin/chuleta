@@ -91,10 +91,12 @@ was only kept in by the played-last-week rule. `lineup.optimize()` fills the
 blanks for the squad from `press.player_odds()`, one cached page per player, so
 it never fetches the whole league.
 
-**`mercado`'s daily trend is a seven day average.** A player who turned three
-days ago can still show a positive trend and a buy verdict, and the same number
-drives the falling-value veto, so that safety net goes quiet at the same moment.
-Check the streak and the acceleration from `trend` before believing it.
+**A seven day average lags a turn.** A player who turned three days ago still
+shows a positive weekly trend, and in `mercado` the same number drives both the
+buy verdict and the falling-value veto, so both went wrong together. `scout`
+asks `values.curve(..., recent=3)` for the lower of the weekly and the three day
+rate (three points at least, since the history lands a day late). `clauses` and
+`rivales` keep the weekly rate on purpose.
 
 **There is no global market close time.** Auctions resolve at the hour the
 league was created, so every league rotates at a different minute and nothing
@@ -137,4 +139,5 @@ Symptom first, then the fix. Add, never delete.
   `pip` on a bare-python box. Run the suite in CI, or drive the test functions
   from a stdlib runner for a quick local check.
 - **`mercado` says buy about a player whose value turned days ago**, because the
-  trend it prints is a seven day average. See above.
+  trend it prints is a seven day average. See above. Fixed by the three day rate in
+  `scout`; `trend.summary` still has the streak and acceleration.

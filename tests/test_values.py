@@ -44,3 +44,44 @@ def test_margin_survives_a_free_entry():
 def test_projection_is_damped_so_a_week_is_not_extrapolated_straight():
     assert values.project(100, 10, 7) == pytest.approx(100 + 10 * 7 * values.DAMPING)
     assert values.project(100, 10, 7) < 100 + 10 * 7
+
+
+class History:
+    def __init__(self, values_by_day):
+        self.days = values_by_day
+
+    def value_history(self, player_id):
+        return [{"date": f"2026-11-{d:02d}", "marketValue": v} for d, v in self.days]
+
+
+def test_the_recent_rate_wins_when_a_rise_slows_down():
+    c = History([(d, 40_000_000 + 1_000_000 * i) for i, d in enumerate(range(20, 27))]
+                + [(27, 46_300_000), (28, 46_600_000), (29, 46_900_000)])
+    _, week = values.curve(c, 1)
+    _, recent = values.curve(c, 1, recent=3)
+    assert week > 500_000
+    assert recent == pytest.approx(300_000)
+
+
+def test_a_player_who_turned_reads_falling_even_if_the_week_is_up():
+    c = History([(d, 40_000_000 + 1_000_000 * i) for i, d in enumerate(range(20, 27))]
+                + [(27, 45_800_000), (28, 45_600_000), (29, 45_400_000)])
+    _, rate = values.curve(c, 1, recent=3)
+    assert rate < 0
+
+
+def test_the_recent_rate_never_raises_the_weekly_one():
+    c = History([(d, 40_000_000 + 100_000 * i) for i, d in enumerate(range(20, 30))])
+    c.days[-1] = (29, c.days[-2][1] + 2_000_000)  # one big day at the end
+    assert values.curve(c, 1, recent=3)[1] == values.curve(c, 1)[1]
+
+
+def test_too_few_recent_points_fall_back_to_the_weekly_rate():
+    c = History([(20, 40_000_000), (24, 42_000_000), (28, 44_000_000), (29, 43_000_000)])
+    assert values.curve(c, 1, recent=3) == values.curve(c, 1)
+
+
+def test_intraday_drift_adds_no_flat_day_to_the_curve():
+    c = History([(d, 40_000_000 + 1_000_000 * i) for i, d in enumerate(range(20, 30))])
+    assert values.curve(c, 1, live=49_000_015, today="2026-11-29") == values.curve(c, 1)
+    assert values.curve(c, 1, live=50_000_000, today="2026-11-30")[0] == 50_000_000

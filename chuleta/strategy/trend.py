@@ -7,7 +7,21 @@ and that is the moment to list him — not three days later, when the machine
 already offers less.
 """
 
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
 ACCELERATION_WINDOW = 4  # days compared to judge whether the daily change grows
+
+
+def lags(history, today=None):
+    """Whether the value history stops before today (Madrid), so the live
+    value is a day the history does not have yet. Once the history holds
+    today, the live value only differs by a few euros of intraday drift, and
+    counting that as another day adds a flat day that halves the rates."""
+    if not history:
+        return True
+    today = today or datetime.now(ZoneInfo("Europe/Madrid")).date().isoformat()
+    return max(str(h["date"])[:10] for h in history) < today
 
 
 def deltas(history):
@@ -36,7 +50,7 @@ def acceleration(changes, window=ACCELERATION_WINDOW):
     return (changes[-1] - changes[-window]) / (window - 1)
 
 
-def summary(history, live=None):
+def summary(history, live=None, today=None):
     """Everything worth knowing about one player's value, or None without data.
 
     `live` is the marketValue the API reports right now. The history lands a
@@ -45,7 +59,7 @@ def summary(history, live=None):
     a day.
     """
     values, changes = deltas(history)
-    if live is not None and values and live != values[-1]:
+    if live is not None and values and live != values[-1] and lags(history, today):
         changes.append(live - values[-1])
         values.append(live)
     if len(values) < 2:

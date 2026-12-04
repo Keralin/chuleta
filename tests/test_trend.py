@@ -68,3 +68,11 @@ def test_the_live_value_can_turn_a_rise_into_a_fall():
 def test_one_history_point_plus_the_live_value_is_enough():
     s = trend.summary(history(10_000_000), live=10_400_000)
     assert s is not None and s["hoy"] == 400_000
+
+
+def test_intraday_drift_is_not_a_new_day_once_the_history_has_today():
+    # the API value moves a few euros during the day; the history already holds today
+    s = trend.summary(history(10_000_000, 10_900_000, 11_600_000), live=11_600_015, today="2026-09-12")
+    assert s["valor"] == 11_600_000
+    assert s["hoy"] == 700_000
+    assert s["racha"] == 2
