@@ -71,6 +71,17 @@ def test_cycle_is_read_in_madrid_time_in_winter_and_summer():
     assert sniper.cycle_local(Market("2026-06-28T13:24:00+00:00"), "l") == (15, 24)
 
 
+class MixedMarket:
+    def market(self, league_id):
+        # a manager's listing runs three days from when it was put up
+        return [{"discr": "marketPlayerTeam", "expirationDate": "2026-12-05T12:35:57+01:00"},
+                {"discr": "marketPlayerLeague", "expirationDate": "2026-12-05T15:24:00+01:00"}]
+
+
+def test_cycle_ignores_listings_put_up_by_managers():
+    assert sniper.cycle_local(MixedMarket(), "l") == (15, 24)
+
+
 def test_round_caps_are_bumped_so_a_rival_never_ties_us():
     assert sniper.unround(36_000_000) == 36_001_000
     assert sniper.unround(7_500_000) == 7_501_000
