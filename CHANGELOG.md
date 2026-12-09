@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.2](https://github.com/Keralin/chuleta/compare/v0.4.1...v0.4.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* **news:** parse every futbolfantasy news layout ([#30](https://github.com/Keralin/chuleta/issues/30)) ([b58c001](https://github.com/Keralin/chuleta/commit/b58c00151629994e83843ca9324a2f8ed4473b5b))
+
 ## [0.4.1](https://github.com/Keralin/chuleta/compare/v0.4.0...v0.4.1) (2026-12-04)
 
 
