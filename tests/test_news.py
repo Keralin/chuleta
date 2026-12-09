@@ -25,6 +25,29 @@ class NewsRadar(unittest.TestCase):
         self.assertIn("Pathé Ciss", items[0]["titular"])
         self.assertEqual(items[1]["tipo"], "general")
 
+    def test_parse_h3_headlines(self):
+        page = HTML.replace("<h2", "<h3").replace("</h2>", "</h3>")
+        self.assertEqual([n["titular"] for n in news._parse(page, "x")],
+                         [n["titular"] for n in news._parse(HTML, "x")])
+
+    def test_parse_lazy_item_with_div_headline(self):
+        # the lazy-loaded variant: extra attributes on the <a>, icon in data-src,
+        # headline in a div
+        page = ('<a href="https://www.futbolfantasy.com/laliga/noticias/156568-x" class="noticia" alt="x">'
+                '<img class="lazyload" src="default.jpg" data-src="https://static.futbolfantasy.com/uploads/images/tiponoticia/icono_big_lesion.png">'
+                f'<div class="date"><span class="day">{_today()}</span> <span class="time">14:45</span></div>'
+                '<div class="titular mb-2 pr-2">Mikautadze, baja por lesión</div>'
+                '<div class="tipo-imagen"><img alt="x" /></div></a>')
+        [item] = news._parse(page, "villarreal")
+        self.assertEqual((item["tipo"], item["titular"], item["hora"]), ("lesion", "Mikautadze, baja por lesión", "14:45"))
+
+    def test_parse_skips_match_and_more_links(self):
+        page = ('<a href="https://www.futbolfantasy.com/partidos/22598-sevilla-malaga" class="noticia">'
+                '<h3 class="titular">Jornada 15: Sevilla 6-1 Málaga</h3></a>'
+                '<a href="https://www.futbolfantasy.com/laliga/equipos/sevilla/noticias/1" class="noticia">'
+                '<div class="titular">Ver más noticias del Sevilla</div></a>')
+        self.assertEqual(news._parse(page, "sevilla"), [])
+
     def test_bad_news_matches_player(self):
         news.team_news = lambda slug: news._parse(HTML, slug)
         self.assertEqual(len(news.bad_news_for("Pathé I. Ciss", "Pathe Ciss", "rayo-vallecano")), 1)
