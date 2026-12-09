@@ -29,7 +29,10 @@ FIT_WORDS = ("disponible", "recibe el alta", "alta medica", "descarta que", "rec
 # "jugó con una rotura" reports a past game, not whether he plays the next one
 PLAYED_WORDS = ("jugo",)
 
-_ITEM = re.compile(r'<a href="(https://www\.futbolfantasy\.com/laliga/noticias/[^"]+)" class="noticia">(.*?)</a>', re.S)
+# Three item layouts live on the same page: <h2> or <h3> headlines, and a
+# lazy-loaded one with extra attributes on the <a> and the headline in a div.
+_ITEM = re.compile(r'<a href="(https://www\.futbolfantasy\.com/laliga/noticias/[^"]+)" class="noticia"[^>]*>(.*?)</a>', re.S)
+_TITLE = re.compile(r'<(h[1-6]|div)\b[^>]*class="titular[^"]*"[^>]*>(.*?)</\1>', re.S)
 
 
 def _parse(html, slug):
@@ -39,10 +42,10 @@ def _parse(html, slug):
         tipo = re.search(r'tiponoticia/icono_big_([a-z_]+)\.png', body)
         day = re.search(r'<span class="day">(\d\d)/(\d\d)</span>', body)
         hora = re.search(r'<span class="time">(\d\d:\d\d)</span>', body)
-        tit = re.search(r'<h2[^>]*>(.*?)</h2>', body, re.S)
+        tit = _TITLE.search(body)
         if not tit:
             continue
-        titular = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", tit.group(1))).strip()
+        titular = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", tit.group(2))).strip()
         fecha = None
         if day:
             try:
