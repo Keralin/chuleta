@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.3](https://github.com/Keralin/chuleta/compare/v0.4.2...v0.4.3) (2026-12-31)
+
+
+### Bug Fixes
+
+* **press:** reuse the last club list when the lineups index is down ([#32](https://github.com/Keralin/chuleta/issues/32)) ([aa8d4ff](https://github.com/Keralin/chuleta/commit/aa8d4ff78d249508d3f2badc1c2e37e744bc56bb))
+
 ## [0.4.2](https://github.com/Keralin/chuleta/compare/v0.4.1...v0.4.2) (2026-12-09)
 
 
