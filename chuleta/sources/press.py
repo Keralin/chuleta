@@ -1,6 +1,8 @@
 """futbolfantasy probable lineups: per club, each player's starting odds and
 injury / suspension flags, read from the shirt tags on the club page."""
 
+import json
+import os
 import re
 import sys
 
@@ -11,9 +13,32 @@ from .news import injury_news
 CACHE_TTL = 30 * 60
 
 
+def _saved_slugs(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return []
+
+
 def club_slugs():
-    html = http.get_text(config.FF_LINEUPS)
-    return sorted(set(re.findall(r"/laliga/equipos/([a-z0-9-]+)", html)))
+    """Club slugs from the lineups index. The index page can go down on its own
+    (a 500 all afternoon while every club page answered), so the last good list
+    is kept and reused: the clubs only change between seasons."""
+    path = os.path.join(config.CACHE, "press_club_slugs.json")
+    try:
+        slugs = sorted(set(re.findall(r"/laliga/equipos/([a-z0-9-]+)", http.get_text(config.FF_LINEUPS))))
+    except Exception as e:
+        slugs = _saved_slugs(path)
+        print(f"[aviso] índice de alineaciones caído ({e}): "
+              f"{'uso la última lista de clubes' if slugs else 'sin datos de prensa'}", file=sys.stderr)
+        return slugs
+    if not slugs:  # a page that loads but lists nothing is broken too
+        return _saved_slugs(path)
+    os.makedirs(config.CACHE, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(slugs, f)
+    return slugs
 
 
 def _attr(tag, name):
